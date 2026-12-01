@@ -67,9 +67,10 @@ impl TryFrom<&BlockDeviceConfig> for VhostUserBlockConfig {
     type Error = VhostUserBlockError;
 
     fn try_from(value: &BlockDeviceConfig) -> Result<Self, Self::Error> {
-        if let (Some(socket), None, None, None, None, None, None, None, None) = (
+        if let (Some(socket), None, None, None, None, None, None, None, None, None) = (
             &value.socket,
             &value.is_read_only,
+            &value.direct_io,
             &value.discard,
             &value.path_on_host,
             &value.rate_limiter,
@@ -102,6 +103,7 @@ impl From<VhostUserBlockConfig> for BlockDeviceConfig {
             dmb_size_mib: None,
 
             is_read_only: None,
+            direct_io: None,
             discard: None,
             path_on_host: None,
             rate_limiter: None,
@@ -423,6 +425,7 @@ mod tests {
             dmb_size_mib: None,
 
             is_read_only: None,
+            direct_io: None,
             discard: None,
             path_on_host: None,
             rate_limiter: None,
@@ -434,6 +437,16 @@ mod tests {
         };
         VhostUserBlockConfig::try_from(&block_config).unwrap();
 
+        for direct_io in [false, true] {
+            let config = BlockDeviceConfig {
+                direct_io: Some(direct_io),
+                ..block_config.clone()
+            };
+            assert!(matches!(
+                VhostUserBlockConfig::try_from(&config),
+                Err(VhostUserBlockError::Config)
+            ));
+        }
         block_config.dmb_size_mib = Some(DmbSizeMib::try_from(2).unwrap());
         assert!(matches!(
             VhostUserBlockConfig::try_from(&block_config),
@@ -448,6 +461,7 @@ mod tests {
             dmb_size_mib: None,
 
             is_read_only: Some(true),
+            direct_io: None,
             discard: None,
             path_on_host: Some("path".to_string()),
             rate_limiter: None,
@@ -467,6 +481,7 @@ mod tests {
             dmb_size_mib: None,
 
             is_read_only: Some(true),
+            direct_io: None,
             discard: None,
             path_on_host: Some("path".to_string()),
             rate_limiter: None,
